@@ -1,0 +1,10 @@
+{
+  "name": "gesher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "אב-טיפוס של אפליקציית גשר: עוזר דיגיטלי לאזרחים ותיקים ומסך לתלמידים מתנדבים",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "start": "python3 -m http.server 8000"
+  }
+}

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אפליקציית גשר</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Heebo:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M6 3v5a4 4 0 0 0 8 0V3M10 12v3a5 5 0 0 0 10 0v-1"/><circle cx="20" cy="12" r="2"/></symbol>
+    <symbol id="i-bill" viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 8"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M3 19 8 5l5 14M4.8 14h6.4M15 19l3.5-9 3.5 9M16 16h5"/></symbol>
+    <symbol id="i-shot" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 7V5.5h1.5M15 7V5.5h-1.5M9 15v1.5h1.5M15 15v1.5h-1.5"/></symbol>
+    <symbol id="i-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></symbol>
+    <symbol id="i-bridge" viewBox="0 0 24 24"><path d="M2 17h20M4 17V8M20 17V8M4 8q8 9 16 0M8 17v-4.6M12 17v-3.4M16 17v-4.6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#demo" aria-label="גשר, מסך הדגמה"><svg class="ic"><use href="#i-bridge"/></svg><b>גשר</b><span>אב-טיפוס</span></a>
+  <nav class="views" aria-label="בחירת מסך">
+    <a href="#senior" data-v="senior">מסך ותיק</a>
+    <a href="#volunteer" data-v="volunteer">מסך מתנדב</a>
+    <a href="#demo" data-v="demo">שניהם</a>
+  </nav>
+  <span class="sync" id="sync" role="status"></span>
+</header>
+
+<main id="stage" data-view="demo">
+
+  <!-- ================= מסך הוותיק ================= -->
+  <section id="senior" class="phone" aria-label="מסך הוותיק" data-size="l">
+    <div class="s-head">
+      <div class="s-hello">
+        <h1 id="sHello">שלום</h1>
+        <p>במה לעזור היום?</p>
+      </div>
+      <button class="icon-btn on-band" id="sSettingsBtn" type="button" aria-label="הגדרות"><svg class="ic"><use href="#i-gear"/></svg></button>
+      <svg class="s-bridge" viewBox="0 0 320 84" aria-hidden="true">
+        <g class="cable">
+          <path d="M0 62 Q45 40 90 18 Q160 50 230 18 Q275 40 320 62"/>
+          <path d="M30 47.4V66M60 32.7V66M104 23.8V66M118 28.2V66M132 31.4V66M146 33.4V66M174 33.4V66M188 31.4V66M202 28.2V66M216 23.8V66M260 32.7V66M290 47.4V66"/>
+        </g>
+        <rect class="tower" x="86" y="12" width="8" height="62" rx="2"/>
+        <rect class="tower" x="226" y="12" width="8" height="62" rx="2"/>
+        <rect class="deck" x="0" y="66" width="320" height="6" rx="1"/>
+        <g class="folk">
+          <circle cx="147" cy="43" r="4.2"/><rect x="143" y="48.5" width="8" height="17.5" rx="3"/><path class="cane" d="M140.5 53 138.6 66"/>
+          <circle cx="172" cy="42" r="4.2"/><rect x="168" y="47.5" width="8" height="18.5" rx="3"/><rect x="176" y="50" width="4" height="9" rx="1.5"/>
+        </g>
+      </svg>
+    </div>
+
+    <p class="s-trust"><svg class="ic"><use href="#i-shield"/></svg><span>גשר לא יבקש מכם אף פעם סיסמה, קוד או כסף.</span></p>
+
+    <div class="s-chat" id="sChat" aria-live="polite"></div>
+
+    <div class="s-live" id="sLive" hidden></div>
+
+    <form class="s-compose" id="sForm" autocomplete="off">
+      <button class="icon-btn mic" id="sMic" type="button" aria-label="לדבר במקום להקליד" hidden><svg class="ic"><use href="#i-mic"/></svg></button>
+      <label class="sr" for="sInput">מה רוצים לעשות?</label>
+      <input id="sInput" type="text" placeholder="כתבו כאן מה רוצים לעשות" enterkeyhint="send">
+      <button class="icon-btn send" type="submit" aria-label="שליחה"><svg class="ic"><use href="#i-send"/></svg></button>
+    </form>
+
+    <div class="s-actions">
+      <button class="big warn" id="sScamBtn" type="button"><svg class="ic"><use href="#i-search"/></svg>בדקו לי הודעה</button>
+      <button class="big human" id="sHumanBtn" type="button"><svg class="ic"><use href="#i-person"/></svg>לדבר עם תלמיד/ה</button>
+    </div>
+
+    <!-- גיליון: בדיקת הודעה -->
+    <div class="sheet" id="sScamSheet" hidden role="dialog" aria-modal="true" aria-labelledby="scamTitle">
+      <div class="sheet-card">
+        <h2 id="scamTitle">בדקו לי הודעה</h2>
+        <p>קיבלתם הודעה מוזרה? העתיקו אותה לכאן, או כתבו מה היה כתוב בה. לא לוחצים על שום קישור.</p>
+        <label class="sr" for="scamText">ההודעה שקיבלתם</label>
+        <textarea id="scamText" rows="5" placeholder="הדביקו כאן את ההודעה"></textarea>
+        <div class="examples">
+          <span>לנסות עם דוגמה:</span>
+          <button type="button" class="chip" data-ex="0">חבילה בדואר</button>
+          <button type="button" class="chip" data-ex="1">"היי אמא"</button>
+          <button type="button" class="chip" data-ex="2">תזכורת לתור</button>
+        </div>
+        <div class="row">
+          <button class="big primary" id="scamGo" type="button">לבדוק</button>
+          <button class="big ghost" data-close type="button">ביטול</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- גיליון: לדבר עם תלמיד -->
+    <div class="sheet" id="sHumanSheet" hidden role="dialog" aria-modal="true" aria-labelledby="humanTitle">
+      <div class="sheet-card">
+        <h2 id="humanTitle">לדבר עם תלמיד/ה מתנדב/ת</h2>
+        <label for="humanText">במה צריך עזרה? מספיק כמה מילים.</label>
+        <textarea id="humanText" rows="4"></textarea>
+        <p class="safe"><svg class="ic"><use href="#i-shield"/></svg><span>התלמיד/ה יכתבו לכם כאן ויגידו מילת קוד. לא מוסרים להם סיסמאות, קודים או פרטי אשראי.</span></p>
+        <div class="row">
+          <button class="big primary" id="humanGo" type="button">לשלוח בקשה</button>
+          <button class="big ghost" data-close type="button">ביטול</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- גיליון: הגדרות -->
+    <div class="sheet" id="sSettings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+      <div class="sheet-card">
+        <h2 id="setTitle">הגדרות</h2>
+        <p class="hint">את ההגדרות האלה ממלאים יחד עם הוותיק, בתחנת העזרה במתנ"ס, כשמתקינים את האפליקציה.</p>
+        <label for="setName">איך לפנות אליכם?</label>
+        <input id="setName" type="text" maxlength="30">
+        <fieldset>
+          <legend>גודל הכתב</legend>
+          <div class="seg" id="setSize">
+            <button type="button" data-size="m">רגיל</button>
+            <button type="button" data-size="l">גדול</button>
+            <button type="button" data-size="xl">גדול מאוד</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>איזה טלפון יש לכם?</legend>
+          <div class="seg" id="setPhone">
+            <button type="button" data-phone="android">אנדרואיד</button>
+            <button type="button" data-phone="iphone">אייפון</button>
+          </div>
+        </fieldset>
+        <label class="check"><input type="checkbox" id="setAuto"> להקריא כל שלב בקול, אוטומטית</label>
+        <p class="hint" id="setStatus"></p>
+        <div class="row">
+          <button class="big primary" data-close type="button">סיום</button>
+          <button class="big ghost" id="setClear" type="button">לנקות את השיחה</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= מסך המתנדב ================= -->
+  <section id="volunteer" class="desk" aria-label="מסך המתנדב">
+    <div class="v-head">
+      <div>
+        <h2>מסך מתנדבים</h2>
+        <p>פניות שהעוזר לא הצליח לפתור, שעות התנדבות ובדיקת המדריכים.</p>
+      </div>
+      <div class="v-who">
+        <label for="vWho">אני:</label>
+        <select id="vWho"></select>
+        <details class="add-who">
+          <summary>שם חדש</summary>
+          <form id="vAddWho"><input id="vNewWho" type="text" maxlength="24" placeholder="שם המתנדב/ת" aria-label="שם המתנדב/ת"><button type="submit" class="btn">הוספה</button></form>
+        </details>
+      </div>
+    </div>
+
+    <nav class="v-tabs" role="tablist" aria-label="חלקי מסך המתנדב">
+      <button role="tab" data-tab="queue" aria-selected="true">פניות <b id="tabQueueN"></b></button>
+      <button role="tab" data-tab="hours" aria-selected="false">שעות התנדבות</button>
+      <button role="tab" data-tab="guides" aria-selected="false">מדריכים</button>
+      <button role="tab" data-tab="stats" aria-selected="false">מדדי פיילוט</button>
+    </nav>
+
+    <!-- פניות -->
+    <div class="v-pane" id="pane-queue">
+      <div class="v-split">
+        <div class="v-list">
+          <div id="vQueue"></div>
+          <aside class="rules">
+            <h3><svg class="ic"><use href="#i-shield"/></svg>כללי בטיחות למתנדבים</h3>
+            <ul>
+              <li>בתחילת כל שיחה אומרים לוותיק את מילת הקוד שמופיעה בפנייה.</li>
+              <li>לא מבקשים סיסמה, קוד מהודעה, תעודת זהות או פרטי אשראי. אף פעם.</li>
+              <li>לא משתפים מסך ולא מתקינים אפליקציות שליטה מרחוק.</li>
+              <li>חושדים בהונאה? מפנים לבנק (למספר שעל הכרטיס) ולמוקד 119 של מערך הסייבר.</li>
+              <li>נתקעתם יותר משעה? מבקשים עזרה בקבוצת הצוות.</li>
+            </ul>
+          </aside>
+        </div>
+        <div class="v-detail" id="vDetail">
+          <div class="empty" id="vEmpty">
+            <svg class="ic"><use href="#i-person"/></svg>
+            <p>כשוותיק לוחץ "לדבר עם תלמיד/ה", הפנייה מופיעה ברשימה. בחרו פנייה כדי לראות איפה הוא נתקע.</p>
+          </div>
+          <div id="vBody" hidden>
+            <div id="vDHead"></div>
+            <div id="vDCtx"></div>
+            <div class="thread" id="vDMsgs" aria-live="polite"></div>
+            <form id="vReply" class="reply" autocomplete="off" hidden>
+              <label class="sr" for="vReplyInput">תשובה לוותיק</label>
+              <input id="vReplyInput" type="text" placeholder="כתבו תשובה לוותיק">
+              <button class="btn primary" type="submit">שליחה</button>
+            </form>
+            <form id="vFinish" class="finish" hidden>
+              <h4>סיום הטיפול ותיעוד שעות</h4>
+              <fieldset class="seg-radio">
+                <legend>הבעיה נפתרה?</legend>
+                <label><input type="radio" name="res" value="yes" checked> כן</label>
+                <label><input type="radio" name="res" value="partly"> חלקית</label>
+                <label><input type="radio" name="res" value="no"> לא</label>
+              </fieldset>
+              <div class="grid2">
+                <label>דקות התנדבות <input id="vMinutes" type="number" min="1" max="600" step="1" inputmode="numeric"></label>
+                <label>הערה לצוות התוכן <input id="vNote" type="text" maxlength="200" placeholder="למשל: הכפתור באפליקציה זז"></label>
+              </div>
+              <button class="btn primary" type="submit">סיום ושמירה</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- שעות -->
+    <div class="v-pane" id="pane-hours" hidden>
+      <div class="hours-top">
+        <div>
+          <h3>שעות לפי מתנדב/ת</h3>
+          <div id="vTotals" class="bars"></div>
+        </div>
+        <form id="vShift" class="shift">
+          <h3>הוספת משמרת בתחנת העזרה</h3>
+          <div class="grid2">
+            <label>מתנדב/ת <select id="shWho"></select></label>
+            <label>תאריך <input id="shDate" type="date"></label>
+            <label>שעות <input id="shHours" type="number" min="0.25" max="12" step="0.25" value="1.5"></label>
+            <label>מקום / הערה <input id="shNote" type="text" maxlength="80" value='תחנת עזרה טכנולוגית במתנ"ס'></label>
+          </div>
+          <button class="btn primary" type="submit">הוספה</button>
+        </form>
+      </div>
+      <div class="table-head">
+        <h3>יומן שעות</h3>
+        <div class="row">
+          <button class="btn" id="vCsv" type="button">הורדה כ-CSV</button>
+          <button class="btn" id="vCopy" type="button">העתקה לטבלה</button>
+        </div>
+      </div>
+      <p class="hint">היומן מיועד לרכזת המחויבות האישית. CSV נפתח באקסל ובגוגל שיטס.</p>
+      <div class="scroll"><table class="stack" id="vHoursTable"></table></div>
+    </div>
+
+    <!-- מדריכים -->
+    <div class="v-pane" id="pane-guides" hidden>
+      <p class="lead">העוזר עונה רק מתוך המדריכים האלה. פעם בחודש בודקים כל מדריך מול האפליקציה האמיתית ומסמנים "נבדק". הפסים מראים באיזה שלב ותיקים לחצו "לא הצלחתי".</p>
+      <div id="vGuides" class="guides"></div>
+    </div>
+
+    <!-- מדדים -->
+    <div class="v-pane" id="pane-stats" hidden>
+      <div class="goal">
+        <div class="goal-text">
+          <h3>יעד הפיילוט</h3>
+          <p>אחרי חודשיים, לפחות 70% מ-30 המשתתפים (21 ותיקים) מצליחים לעשות לבד פעולה שקודם לא הצליחו.</p>
+          <p class="goal-num"><b id="goalN">0</b> מתוך 30 הצליחו לבד</p>
+        </div>
+        <div class="dots" id="goalDots" aria-hidden="true"></div>
+      </div>
+      <div class="kpis" id="vKpis"></div>
+      <p class="hint">כל המספרים נספרים מהשימוש באב-טיפוס הזה בלבד. הם מתחילים מאפס.</p>
+      <div class="danger-zone">
+        <button class="btn ghost" id="vReset" type="button">איפוס כל נתוני ההדגמה</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn primary" value="yes">כן</button>
+      <button class="btn ghost" value="no">ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/guides.js"></script>
+<script src="js/matcher.js"></script>
+<script src="js/scam.js"></script>
+<script src="js/services.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
