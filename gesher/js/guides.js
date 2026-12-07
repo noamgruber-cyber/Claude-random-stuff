@@ -128,8 +128,8 @@
       icon: 'i-text',
       checked: '2026-11-15',
       keywords: {
-        strong: ['כתב', 'להגדיל', 'אותיות', 'גופן', 'קטן מדי', 'לא רואה', 'לא רואים'],
-        weak: ['מסך', 'הגדרות', 'משקפיים', 'לקרוא', 'גדול']
+        strong: ['הכתב קטן', 'כתב קטן', 'כתב גדול', 'את הכתב', 'להגדיל כתב', 'גודל הכתב', 'גודל כתב', 'אותיות', 'גופן', 'קטן מדי', 'לא רואה', 'לא רואים'],
+        weak: ['כתב', 'להגדיל', 'מסך', 'הגדרות', 'משקפיים', 'לקרוא', 'גדול']
       },
       steps: [
         'פתחו את "הגדרות": הסמל האפור שנראה כמו גלגל שיניים.',
@@ -207,7 +207,8 @@
 
   /** הטקסט והטיפ של שלב, לפי סוג הטלפון ('android' | 'iphone'). */
   function stepOf(guide, index, phone) {
-    const s = guide.steps[index];
+    const s = guide && guide.steps[index];
+    if (!s) return { text: '', tip: '' };
     if (typeof s === 'string') return { text: s, tip: '' };
     if (s.android) return { text: phone === 'iphone' ? s.iphone : s.android, tip: s.tip || '' };
     return { text: s.text, tip: s.tip || '' };

@@ -20,18 +20,25 @@
       .trim();
   }
 
+  /** מוריד סיומת רבים/נקבה. מקבל מילה אחרי normalize, כלומר ם כבר הפכה ל-מ. */
   function stem(w) {
+    w = normalize(w);
     if (w.length > 5 && w.endsWith('יות')) return w.slice(0, -3);
-    if (w.length > 4 && /(ות|ים|ית)$/.test(w)) return w.slice(0, -2);
+    if (w.length > 4 && /(ות|ימ|ית)$/.test(w)) return w.slice(0, -2);
     if (w.length > 3 && w.endsWith('ה')) return w.slice(0, -1);
     return w;
   }
 
+  // אחרי מ, ש או כ בודדות חייבות להישאר 4 אותיות לפחות: "מכתב" הוא לא "כתב", "שמים" הוא לא "מים".
+  const STRICT = new Set(['מ', 'ש', 'כ']);
+
   /** כל הצורות האפשריות של מילה: עם ובלי אותיות שימוש, אחרי הורדת סיומת. */
   function forms(tok) {
+    tok = normalize(tok);
     const out = new Set([stem(tok)]);
     for (const p of PREFIXES) {
-      if (tok.startsWith(p) && tok.length - p.length >= 2) out.add(stem(tok.slice(p.length)));
+      const rest = tok.length - p.length;
+      if (tok.startsWith(p) && rest >= (STRICT.has(p) ? 4 : 2)) out.add(stem(tok.slice(p.length)));
     }
     return out;
   }

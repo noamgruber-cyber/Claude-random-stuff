@@ -73,7 +73,8 @@
 
     <p class="s-trust"><svg class="ic"><use href="#i-shield"/></svg><span>גשר לא יבקש מכם אף פעם סיסמה, קוד או כסף.</span></p>
 
-    <div class="s-chat" id="sChat" aria-live="polite"></div>
+    <div class="s-chat" id="sChat"></div>
+    <div class="sr" id="sAnnounce" role="status" aria-live="polite"></div>
 
     <div class="s-live" id="sLive" hidden></div>
 
@@ -187,7 +188,7 @@
           <aside class="rules">
             <h3><svg class="ic"><use href="#i-shield"/></svg>כללי בטיחות למתנדבים</h3>
             <ul>
-              <li>בתחילת כל שיחה אומרים לוותיק את מילת הקוד שמופיעה בפנייה.</li>
+              <li>כשמתקשרים לוותיק בטלפון, אומרים בתחילת השיחה את מילת הקוד שמופיעה בפנייה. לא כותבים אותה בצ'אט.</li>
               <li>לא מבקשים סיסמה, קוד מהודעה, תעודת זהות או פרטי אשראי. אף פעם.</li>
               <li>לא משתפים מסך ולא מתקינים אפליקציות שליטה מרחוק.</li>
               <li>חושדים בהונאה? מפנים לבנק (למספר שעל הכרטיס) ולמוקד 119 של מערך הסייבר.</li>
@@ -203,7 +204,8 @@
           <div id="vBody" hidden>
             <div id="vDHead"></div>
             <div id="vDCtx"></div>
-            <div class="thread" id="vDMsgs" aria-live="polite"></div>
+            <div class="thread" id="vDMsgs"></div>
+            <div class="sr" id="vAnnounce" role="status" aria-live="polite"></div>
             <form id="vReply" class="reply" autocomplete="off" hidden>
               <label class="sr" for="vReplyInput">תשובה לוותיק</label>
               <input id="vReplyInput" type="text" placeholder="כתבו תשובה לוותיק">
@@ -294,6 +296,7 @@
   </form>
 </dialog>
 
+<script src="js/util.js"></script>
 <script src="js/guides.js"></script>
 <script src="js/matcher.js"></script>
 <script src="js/scam.js"></script>

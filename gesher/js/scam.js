@@ -136,7 +136,10 @@
     return raw.length >= 50 && analyze(raw).score >= 3;
   }
 
-  const api = { analyze, looksLikeMessage, RULES, ADVICE, HEADLINE, LEVEL };
+  /** האם יש בטקסט קישור (כתובת אתר). */
+  const hasLink = text => LINK.test(String(text == null ? '' : text));
+
+  const api = { analyze, looksLikeMessage, hasLink, RULES, ADVICE, HEADLINE, LEVEL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GesherScam = api;
 })(typeof window !== 'undefined' ? window : globalThis);

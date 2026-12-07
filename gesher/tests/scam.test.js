@@ -1,4 +1,4 @@
-// node --test gesher/tests
+// npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('../js/scam.js');
@@ -49,4 +49,10 @@ test('any link alone is at least suspicious', () => {
 test('looksLikeMessage tells a pasted message from a question', () => {
   assert.equal(S.looksLikeMessage('איך קובעים תור לרופא'), false);
   assert.equal(S.looksLikeMessage('זכית בפרס! היכנסו עכשיו https://win.example'), true);
+});
+
+test('hasLink spots web addresses only', () => {
+  assert.ok(S.hasLink('תשלמו כאן https://pay.example/x'));
+  assert.ok(S.hasLink('www.example.com'));
+  assert.ok(!S.hasLink('איך שולחים תמונה לנכד?'));
 });

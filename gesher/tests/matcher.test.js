@@ -1,4 +1,4 @@
-// node --test gesher/tests
+// npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../js/matcher.js');
@@ -19,6 +19,14 @@ test('forms strip Hebrew prefixes and plural endings', () => {
   assert.ok(M.forms('בוידאו').has('וידאו'));
   assert.ok(M.forms('התמונות').has(M.stem('תמונה')));
   assert.ok(M.forms('לנכדים').has(M.stem('נכד')));
+  assert.ok(M.forms('רופאים').has('רופא'), 'plural after the final mem is normalized');
+  assert.ok(M.forms('תורים').has('תור'));
+});
+
+test('strict prefixes מ/ש/כ need a long enough remainder', () => {
+  assert.ok(!M.forms('מכתב').has('כתב'), '"מכתב" is a letter, not "writing"');
+  assert.ok(!M.forms('שמים').has('מים'));
+  assert.ok(M.forms('מהטלפון').has('טלפונ'));
 });
 
 const cases = [
@@ -33,12 +41,20 @@ const cases = [
   ['איך עושים צילום מסך', 'screenshot'],
   ['מישהו מטריד אותי, איך חוסמים? רוצה לחסום אותו', 'block'],
   ['קיבלתי הודעה חשודה', 'scam'],
-  ['רוצה לדבר עם תלמיד', 'human']
+  ['רוצה לדבר עם תלמיד', 'human'],
+  ['איך מגדילים את הכתב', 'text-size'],
+  ['הרופאים שלי במכבי, איך קובעים', 'doctor'],
+  ['קבעתי תורים ורוצה עוד אחד', 'doctor'],
+  ['יש לי מספרים מטרידים, רוצה לחסום', 'block']
 ];
 
 for (const [text, id] of cases) {
   test(`routes "${text}" → ${id}`, () => assert.equal(route(text), id));
 }
+
+test('"מכתב" does not send to the text-size guide', () => {
+  assert.equal(route('קיבלתי מכתב מביטוח לאומי ולא הבנתי'), null);
+});
 
 test('no guide for an unrelated request', () => {
   const r = M.match('מה מזג האוויר מחר בתל אביב', G.INTENTS);

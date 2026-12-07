@@ -6,29 +6,80 @@
    LAYOUT laptop: phone column on the right, volunteer desk on the left; phone: one view at a time */
 
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#121316);
-  --ink:light-dark(#1c1b1f,#f1efec);
-  --muted:light-dark(#5b5760,#b4b0ab);
-  --line:light-dark(#e3ddd7,#2d2f34);
-  --panel:light-dark(#f6f2ee,#1b1d21);
-  --raise:light-dark(#ffffff,#202227);
-  --band:light-dark(#c2410c,#7a2a0b);
-  --band-2:light-dark(#9a3412,#5c1f08);
-  --brand:light-dark(#c2410c,#ff8a4c);
-  --brand-soft:light-dark(#fdeee6,#3a1d10);
-  --vol:light-dark(#1d4ed8,#8fb0ff);
-  --vol-soft:light-dark(#e8eefc,#18233d);
-  --ok:light-dark(#17703a,#5fd18b);
-  --ok-soft:light-dark(#e5f4ea,#14301f);
-  --warn:light-dark(#9a5200,#f3b257);
-  --warn-soft:light-dark(#fdf1dc,#34260f);
-  --bad:light-dark(#b42318,#ff8578);
-  --bad-soft:light-dark(#fde8e6,#3a1714);
-  --focus:light-dark(#1d4ed8,#8fb0ff);
+  --bg:#ffffff;
+  --ink:#1c1b1f;
+  --muted:#5b5760;
+  --line:#e3ddd7;
+  --panel:#f6f2ee;
+  --raise:#ffffff;
+  --band:#c2410c;
+  --band-2:#9a3412;
+  --brand:#c2410c;
+  --brand-soft:#fdeee6;
+  --vol:#1d4ed8;
+  --vol-soft:#e8eefc;
+  --ok:#17703a;
+  --ok-soft:#e5f4ea;
+  --warn:#9a5200;
+  --warn-soft:#fdf1dc;
+  --bad:#b42318;
+  --bad-soft:#fde8e6;
+  --focus:#1d4ed8;
+  --on-ok:#fff;
+  --on-vol:#fff;
+  --dot:#efd9cb;
   --r:14px;
 }
+/* צבעי לילה. כתוב בלי light-dark() כדי שיעבוד גם באייפונים ישנים (iOS 16) ובכרום ישן. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121316;
+  --ink:#f1efec;
+  --muted:#b4b0ab;
+  --line:#2d2f34;
+  --panel:#1b1d21;
+  --raise:#202227;
+  --band:#7a2a0b;
+  --band-2:#5c1f08;
+  --brand:#ff8a4c;
+  --brand-soft:#3a1d10;
+  --vol:#8fb0ff;
+  --vol-soft:#18233d;
+  --ok:#5fd18b;
+  --ok-soft:#14301f;
+  --warn:#f3b257;
+  --warn-soft:#34260f;
+  --bad:#ff8578;
+  --bad-soft:#3a1714;
+  --focus:#8fb0ff;
+  --on-ok:#0c1f13;
+  --on-vol:#0b1430;
+  --dot:#4a2a1b;
+}}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#121316;
+  --ink:#f1efec;
+  --muted:#b4b0ab;
+  --line:#2d2f34;
+  --panel:#1b1d21;
+  --raise:#202227;
+  --band:#7a2a0b;
+  --band-2:#5c1f08;
+  --brand:#ff8a4c;
+  --brand-soft:#3a1d10;
+  --vol:#8fb0ff;
+  --vol-soft:#18233d;
+  --ok:#5fd18b;
+  --ok-soft:#14301f;
+  --warn:#f3b257;
+  --warn-soft:#34260f;
+  --bad:#ff8578;
+  --bad-soft:#3a1714;
+  --focus:#8fb0ff;
+  --on-ok:#0c1f13;
+  --on-vol:#0b1430;
+  --dot:#4a2a1b;
+}
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
@@ -150,18 +201,18 @@ main[data-view=demo] .phone{border-inline-start:1px solid var(--line)}
 .icon-btn.send{background:var(--band);border-color:var(--band);color:#fff}
 .icon-btn.mic.on{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.4s infinite}
 .icon-btn.on-band{width:46px;height:46px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff}
-@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--bad) 25%,transparent)}}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(180,35,24,.25)}}
 .s-actions{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;background:var(--bg)}
 
 .big{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 16px;border-radius:var(--r);border:2px solid var(--line);background:var(--raise);font-weight:700;font-size:calc(var(--fs) * .82);line-height:1.15;text-align:center}
 .big .ic{width:26px;height:26px}
 .big.primary{background:var(--band);border-color:var(--band);color:#fff}
-.big.ok{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0c1f13)}
+.big.ok{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
 .big.ghost{background:transparent}
 .big.warn{border-color:var(--bad);color:var(--bad)}
 .big.human{border-color:var(--vol);color:var(--vol)}
 
-.sheet{position:absolute;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:flex-end;z-index:5}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
 .sheet-card{width:100%;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:20px 18px 18px;display:flex;flex-direction:column;gap:10px}
 .sheet-card h2{font-size:calc(var(--fs) * 1.25)}
 .sheet-card p{margin:0}
@@ -196,7 +247,7 @@ main[data-view=demo] .phone{border-inline-start:1px solid var(--line)}
 .v-tabs b:empty{display:none}
 
 .btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--raise);font-weight:500;white-space:nowrap}
-.btn.primary{background:var(--vol);border-color:var(--vol);color:light-dark(#fff,#0b1430);font-weight:700}
+.btn.primary{background:var(--vol);border-color:var(--vol);color:var(--on-vol);font-weight:700}
 .btn.ghost{background:transparent}
 .btn.take{background:var(--band);border-color:var(--band);color:#fff;font-weight:700}
 
@@ -297,7 +348,7 @@ td .x{border:0;background:none;color:var(--muted);min-height:36px;padding:0 6px}
 .dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;max-width:440px}
 .dot{aspect-ratio:1/1.35;position:relative}
 .dot svg{width:100%;height:100%;display:block}
-.dot .p{fill:light-dark(#efd9cb,#4a2a1b)}
+.dot .p{fill:var(--dot)}
 .dot.on .p{fill:var(--brand)}
 .dot.target::after{content:"";position:absolute;inset:-4px;border:2px dashed var(--ink);border-radius:8px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px;margin-top:20px;border-top:1px solid var(--line)}

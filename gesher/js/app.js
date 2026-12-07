@@ -9,6 +9,7 @@
   const S = window.GesherScam;
   const SV = window.GesherServices;
   const Store = window.GesherStore;
+  const U = window.GesherUtil;
   const { AI, Voice, Dict, Files } = SV;
 
   /* ---------- כלים קטנים ---------- */
@@ -37,17 +38,33 @@
     get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
   };
+  const SS = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+  const SKEY = 'gesher.settings.v1';
+  const CKEY = 'gesher.chat.v1';
+  const FKEY = 'gesher.flow.v1';
 
   /* ---------- הגדרות ---------- */
   const TEAM = ['נועם', 'יונתן ל.', 'אורן', 'בן', 'יונתן מ.', 'מתן ס.', 'מתן מ.', 'עידו', 'אורי'];
+  const SHARED_KEYS = ['name', 'seniorId', 'size', 'phone', 'autoRead', 'team'];
   const settings = Object.assign(
     { name: 'רחל', seniorId: '', size: 'l', phone: '', autoRead: false, me: TEAM[0], team: TEAM.slice() },
-    LS.get('gesher.settings.v1', {})
+    LS.get(SKEY, {})
   );
-  if (!settings.seniorId) settings.seniorId = Store.uid();
   if (!Array.isArray(settings.team) || !settings.team.length) settings.team = TEAM.slice();
-  const saveSettings = () => LS.set('gesher.settings.v1', settings);
-  saveSettings();
+  // כל לשונית יכולה להיות מתנדב/ת אחר/ת (למשל שני מתנדבים בהדגמה), אז "אני" נשמר ללשונית.
+  settings.me = SS.get('gesher.me') || settings.me || TEAM[0];
+
+  /** שומר רק את המפתחות ששונו, כדי לא לדרוס שינויים מלשונית אחרת. */
+  function saveSettings(...keys) {
+    const cur = LS.get(SKEY, {});
+    for (const k of keys) cur[k] = settings[k];
+    LS.set(SKEY, cur);
+    if (keys.includes('me')) SS.set('gesher.me', settings.me);
+  }
+  if (!settings.seniorId) { settings.seniorId = Store.uid(); saveSettings('seniorId'); }
 
   /* ---------- הודעות קטנות ---------- */
   let toastTimer = 0;
@@ -76,16 +93,60 @@
   /* =====================================================================
    * מסך הוותיק
    * ===================================================================== */
-  let chat = LS.get('gesher.chat.v1', []);
-  if (!Array.isArray(chat)) chat = [];
-  let flow = LS.get('gesher.flow.v1', null);
-  let typing = false;
+  /** מה שנשמר בדפדפן עלול להיות ישן או שבור: מסננים לפני שמשתמשים. */
+  function sanitizeChat(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter(x => x && typeof x === 'object' && x.id && typeof x.kind === 'string')
+      .filter(x => x.kind !== 'scam' || (x.res && Array.isArray(x.res.signs) && S.HEADLINE[x.res.verdict]))
+      .filter(x => x.kind !== 'choices' || Array.isArray(x.options))
+      .map(x => (x.kind === 'scam' && x.aiPending && !aiWaiting.has(x.id)) ? Object.assign({}, x, { aiPending: false }) : x);
+  }
+  let reshow = false;
+  function sanitizeFlow(f, list) {
+    if (!f || typeof f !== 'object') return null;
+    const g = G.byId(f.guideId);
+    if (!g || !(Number.isInteger(f.step) && f.step >= 0 && f.step < g.steps.length)) return null;   // המדריך השתנה מאז
+    if (!f.id) f.id = Store.uid();
+    if (f.cur && !list.some(x => x.id === f.cur)) { f.cur = null; reshow = true; }
+    return f;
+  }
+
+  const aiWaiting = new Set();
+  let chat = sanitizeChat(LS.get(CKEY, []));
+  let flow = sanitizeFlow(LS.get(FKEY, null), chat);
+  let thinking = 0;
   let lastCount = 0;
+  let epoch = 0;
+  /** כל פעולה של הוותיק מקדמת את המונה; תשובה איטית מה-AI שמגיעה אחרי פעולה חדשה נזרקת. */
+  const bump = () => ++epoch;
 
   function saveChat() {
     if (chat.length > 80) chat = chat.slice(-80);
-    LS.set('gesher.chat.v1', chat);
-    LS.set('gesher.flow.v1', flow);
+    LS.set(CKEY, chat);
+    LS.set(FKEY, flow);
+  }
+
+  /** מחליף HTML רק אם השתנה, ומחזיר את הפוקוס לאותו כפתור. */
+  const FOCUS_ATTRS = ['data-act', 'data-id', 'data-arg', 'data-i', 'data-req', 'data-take', 'data-del', 'data-check', 'data-live'];
+  function setHTML(el, html) {
+    if (el._html === html) return false;
+    const a = document.activeElement;
+    let key = null;
+    if (a && a !== el && el.contains(a)) {
+      const parts = FOCUS_ATTRS.filter(x => a.hasAttribute(x)).map(x => `[${x}="${CSS.escape(a.getAttribute(x))}"]`);
+      if (parts.length) key = a.tagName.toLowerCase() + parts.join('');
+    }
+    el.innerHTML = html;
+    el._html = html;
+    if (key) { const n = el.querySelector(key); if (n) n.focus({ preventScroll: true }); }
+    return true;
+  }
+  function announce(id, text) {
+    const el = $(id);
+    if (!text) return;
+    el.textContent = '';
+    setTimeout(() => { el.textContent = String(text).slice(0, 400); }, 30);
   }
   function push(item) {
     item.id = item.id || Store.uid();
@@ -139,6 +200,7 @@
       case 'choices':
         return `<div class="msg bot"><p>${esc(it.text)}</p>${it.used
           ? `<p class="res">${icon('i-check')}${esc((it.options[it.picked] || {}).label)}</p>`
+          : staleChoice(it) ? '<p class="res">ההדרכה הזאת כבר הסתיימה.</p>'
           : `<div class="chips">${it.options.map((o, i) => `<button class="chip ${o.cls || ''}" type="button" data-act="choice" data-id="${esc(it.id)}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`}</div>`;
       case 'step': return stepHTML(it);
       case 'done': {
@@ -149,7 +211,7 @@
       case 'scam': return scamHTML(it);
       case 'req-open':
         return `<div class="msg sys"><p>שלחנו את הבקשה לתלמידים המתנדבים. מי שיתפנה יכתוב לכם כאן.</p>
-          <p>מילת הקוד שלכם: <span class="code">${esc(it.r.code)}</span>. התלמיד/ה יגידו אותה. מי שפונה בשם גשר ולא אומר אותה, הוא לא מגשר.</p></div>`;
+          <p>מילת הקוד שלכם: <span class="code">${esc(it.r.code)}</span>. אם מתקשרים אליכם בשם גשר, התלמיד/ה יגידו אותה. מי שלא אומר אותה, הוא לא מגשר: מנתקים.</p></div>`;
       case 'req-taken':
         return `<div class="msg sys taken"><p><b>${esc(it.r.volunteer)}</b> מצוות גשר מחובר/ת אליכם עכשיו.</p></div>`;
       case 'req-done':
@@ -157,6 +219,8 @@
       default: return '';
     }
   }
+
+  const staleChoice = it => !!it.flowId && (!flow || flow.id !== it.flowId);
 
   function stepHTML(it) {
     const g = G.byId(it.guideId);
@@ -177,6 +241,7 @@
     </div>`;
   }
 
+  const aiReasons = it => U.safeReasons(it.ai, it.res.verdict, S.LEVEL);
   function finalVerdict(it) {
     const a = it.res.verdict;
     const b = it.ai && it.ai.verdict;
@@ -188,8 +253,8 @@
     const signs = it.res.signs.map(s => `<li><b>${esc(s.title)}</b><span>${esc(s.why)}</span></li>`).join('');
     const ai = it.aiPending
       ? `<div class="ai"><b>העוזר החכם בודק גם...</b></div>`
-      : it.ai && it.ai.reasons.length
-        ? `<div class="ai"><b>העוזר החכם הוסיף:</b><ul>${it.ai.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`
+      : aiReasons(it).length
+        ? `<div class="ai"><b>העוזר החכם הוסיף:</b><ul>${aiReasons(it).map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`
         : '';
     return `<div class="msg verdict ${v}">
       <header>${icon(ic)}${esc(S.HEADLINE[v])}</header>
@@ -211,8 +276,13 @@
       case 'step': return `שלב ${it.step + 1} מתוך ${it.total}. ${it.retry && it.tip ? it.tip + '. ' : ''}${it.text}`;
       case 'scam': {
         const v = finalVerdict(it);
-        return [S.HEADLINE[v] + '.'].concat(it.res.signs.map(s => s.title + '.'), (it.ai ? it.ai.reasons : []), ['מה עושים עכשיו:'], S.ADVICE[v]).join(' ');
+        return [S.HEADLINE[v] + '.'].concat(it.res.signs.map(s => s.title + '.'), aiReasons(it), ['מה עושים עכשיו:'], S.ADVICE[v]).join(' ');
       }
+      case 'req-open': return `שלחנו את הבקשה לתלמידים המתנדבים. מילת הקוד שלכם: ${it.r.code}.`;
+      case 'req-taken': return `${it.r.volunteer} מצוות גשר מחובר/ת אליכם עכשיו.`;
+      case 'req-done': return statusOf(it.r) === 'cancelled' ? 'ביטלתם את הבקשה.' : `השיחה עם ${it.r.volunteer} הסתיימה.`;
+      case 'done': return it.alone ? `כל הכבוד ${settings.name}! עשיתם את זה לבד.` : 'סיימנו!';
+      case 'more': case 'choices': return [it.text].concat(it.used || staleChoice(it) ? [] : (it.options || []).map(o => o.label)).join('. ');
       default: return it.text || '';
     }
   }
@@ -222,8 +292,13 @@
     const items = chatItems();
     const near = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
     const grew = items.length > lastCount;
-    el.innerHTML = items.map(itemHTML).join('') +
-      (typing ? '<div class="msg bot typing" aria-label="העוזר חושב"><i></i><i></i><i></i></div>' : '');
+    const changed = setHTML(el, items.map(itemHTML).join('') +
+      (thinking > 0 ? '<div class="msg bot typing" aria-label="העוזר חושב"><i></i><i></i><i></i></div>' : ''));
+    if (grew && lastCount > 0) {
+      const last = items[items.length - 1];
+      if (last && last.from !== 'me') announce('#sAnnounce', itemSpeech(last));
+    }
+    if (!changed) { lastCount = items.length; return; }
     if (force || grew) {
       // הודעה ארוכה (תפריט, תוצאת בדיקה): מראים את ההתחלה שלה, לא את הסוף.
       const last = el.lastElementChild;
@@ -244,11 +319,11 @@
     }
     el.hidden = false;
     if (statusOf(r) === 'open') {
-      el.innerHTML = `${icon('i-clock')}<span class="grow">מחכים לתלמיד/ה פנוי/ה · מילת קוד <span class="code">${esc(r.code)}</span></span>
-        <button class="btn" type="button" data-live="cancel">ביטול הבקשה</button>`;
+      setHTML(el, `${icon('i-clock')}<span class="grow">מחכים לתלמיד/ה פנוי/ה · מילת קוד <span class="code">${esc(r.code)}</span></span>
+        <button class="btn" type="button" data-live="cancel">ביטול הבקשה</button>`);
       input.placeholder = 'אפשר לכתוב כבר עכשיו לתלמיד/ה';
     } else {
-      el.innerHTML = `${icon('i-person')}<span class="grow">בשיחה עם <b>${esc(r.volunteer)}</b> · מילת קוד <span class="code">${esc(r.code)}</span></span>`;
+      setHTML(el, `${icon('i-person')}<span class="grow">בשיחה עם <b>${esc(r.volunteer)}</b> · מילת קוד <span class="code">${esc(r.code)}</span></span>`);
       input.placeholder = `כתבו כאן ל${r.volunteer}`;
     }
   }
@@ -274,11 +349,11 @@
     if (!g) return;
     Voice.stop();
     if (flow && flow.cur) markCur('stop');
-    flow = { guideId: id, step: 0, fails: 0, escalated: false, cur: null, phone: '' };
+    flow = { id: Store.uid(), guideId: id, step: 0, fails: 0, escalated: false, cur: null, phone: '' };
     logEvent('guide_start', { guideId: id });
     say(`${g.title}: נעשה את זה יחד, שלב אחרי שלב.${g.intro ? ' ' + g.intro : ''} אחרי כל שלב לחצו "הצלחתי" או "לא הצלחתי".`);
     if (G.hasVariants(g) && !settings.phone) {
-      push({ from: 'bot', kind: 'choices', text: 'איזה טלפון יש לכם?', options: [
+      push({ from: 'bot', kind: 'choices', flowId: flow.id, text: 'איזה טלפון יש לכם?', options: [
         { label: 'אנדרואיד (סמסונג, שיאומי ועוד)', act: 'phone', arg: 'android' },
         { label: 'אייפון', act: 'phone', arg: 'iphone' },
         { label: 'לא יודע/ת', act: 'phone', arg: 'unknown' }
@@ -321,7 +396,7 @@
     markCur('fail');
     flow.fails++;
     if (flow.fails === 1 && st.tip) return showStep(true);
-    push({ from: 'bot', kind: 'choices', text: 'זה קורה לכולם, וזה בסדר גמור. מה נעשה?', options: [
+    push({ from: 'bot', kind: 'choices', flowId: flow.id, text: 'זה קורה לכולם, וזה בסדר גמור. מה נעשה?', options: [
       { label: 'לנסות שוב את השלב', act: 'repeat' },
       { label: 'לחבר אותי לתלמיד/ה', act: 'human', cls: 'vol' },
       { label: 'להפסיק בינתיים', act: 'stop' }
@@ -348,6 +423,7 @@
   function pick(id, i) {
     const it = chat.find(x => x.id === id);
     if (!it || it.used) return;
+    if (staleChoice(it)) { renderChat(); return; }
     const o = it.options[i];
     if (!o) return;
     it.used = true;
@@ -362,7 +438,7 @@
           say('אין בעיה. אם על גב הטלפון יש סמל של תפוח נגוס, זה אייפון. נמשיך לפי אנדרואיד, ואם משהו לא מתאים, לחצו "לא הצלחתי".');
         } else {
           settings.phone = o.arg;
-          saveSettings();
+          saveSettings('phone');
           applySettingsUI();
         }
         if (flow) showStep(false);
@@ -370,6 +446,7 @@
       case 'repeat': if (flow) showStep(false); break;
       case 'human': openHuman(o.arg || ''); break;
       case 'scam': openScam(); break;
+      case 'scan': runScam(String(o.arg || '')); break;
       case 'stop': stopFlow(); break;
       case 'home': push({ from: 'bot', kind: 'home' }); break;
     }
@@ -384,29 +461,37 @@
 
   async function ask(text) {
     push({ from: 'me', kind: 'text', text });
+    const e = bump();
     const n = M.normalize(text);
     if (/^(תודה|תודה רבה|תנקס)( |$)/.test(n)) return say('בשמחה! אני כאן בכל שעה.');
     if (/^(שלומ|היי|הי|בוקר טוב|ערב טוב|מה נשמע)$/.test(n)) return push({ from: 'bot', kind: 'more', text: `שלום ${settings.name}! במה אפשר לעזור?` });
-    if (S.looksLikeMessage(text)) {
-      say('נראה שזו הודעה שקיבלתם. בודק אותה בשבילכם.');
+    if (S.hasLink(text)) {
+      say('יש כאן קישור, אז נראה שזו הודעה שקיבלתם. בודק אותה בשבילכם.');
       return runScam(text);
     }
     const m = M.match(text, G.INTENTS);
     if (m.confident) return route(m.top.id, text);
 
     if (AI.ready()) {
-      typing = true; renderChat(true);
+      thinking++; renderChat(true);
       const id = await AI.classify(text, G.INTENTS);
-      typing = false; renderChat();
+      thinking--; renderChat();
+      if (e !== epoch) return;            // הוותיק כבר עשה משהו אחר בינתיים
       if (id) return route(id, text);
     }
-    if (m.candidates.length) {
+    const humanOpt = { label: 'לדבר עם תלמיד/ה', act: 'human', arg: text, cls: 'vol' };
+    const opts = m.candidates.filter(c => c.id !== 'human' && c.id !== 'scam')
+      .map(c => ({ label: G.intentTitle(c.id), act: 'guide', arg: c.id }));
+    if (S.looksLikeMessage(text) || m.candidates.some(c => c.id === 'scam')) {
+      return push({ from: 'bot', kind: 'choices', text: 'זו הודעה שקיבלתם ורוצים שאבדוק אותה? או שצריך עזרה במשהו אחר?', options:
+        [{ label: 'כן, לבדוק את ההודעה', act: 'scan', arg: text }].concat(opts, [humanOpt]) });
+    }
+    if (opts.length) {
       return push({ from: 'bot', kind: 'choices', text: 'רק לוודא שהבנתי. התכוונתם לאחד מאלה?', options:
-        m.candidates.map(c => ({ label: G.intentTitle(c.id), act: c.id === 'scam' ? 'scam' : c.id === 'human' ? 'human' : 'guide', arg: c.id }))
-          .concat([{ label: 'משהו אחר: לדבר עם תלמיד/ה', act: 'human', arg: text, cls: 'vol' }]) });
+        opts.concat([Object.assign({}, humanOpt, { label: 'משהו אחר: לדבר עם תלמיד/ה' })]) });
     }
     push({ from: 'bot', kind: 'choices', text: 'על זה עוד אין לי מדריך בדוק, ואני לא רוצה לנחש ולבלבל אתכם. רוצים שתלמיד/ה מתנדב/ת יעזרו?', options: [
-      { label: 'כן, לחבר אותי לתלמיד/ה', act: 'human', arg: text, cls: 'vol' },
+      Object.assign({}, humanOpt, { label: 'כן, לחבר אותי לתלמיד/ה' }),
       { label: 'לראות במה העוזר יודע לעזור', act: 'home' }
     ] });
   }
@@ -424,7 +509,9 @@
     logEvent('scam_check', { verdict: res.verdict });
     if (settings.autoRead) speakItem(it.id);
     if (!AI.ready()) return;
+    aiWaiting.add(it.id);
     const op = await AI.scamOpinion(text);
+    aiWaiting.delete(it.id);
     const cur = chat.find(x => x.id === it.id);
     if (!cur) return;
     cur.aiPending = false;
@@ -458,7 +545,16 @@
     openSheet($('#sHumanSheet'));
   }
 
+  let sending = false;
   async function sendHuman() {
+    if (sending) return;
+    if (activeReq()) { closeSheets(); toast('כבר יש בקשה פתוחה. התלמיד/ה יכתבו לכם כאן.'); return; }
+    sending = true;
+    $('#humanGo').disabled = true;
+    try { await createRequest(); } finally { sending = false; $('#humanGo').disabled = false; }
+  }
+  async function createRequest() {
+    bump();
     const topic = ($('#humanText').value.trim() || 'צריך עזרה עם הטלפון').slice(0, 300);
     const g = flow ? G.byId(flow.guideId) : null;
     const st = g ? G.stepOf(g, flow.step, phoneOf()) : null;
@@ -520,6 +616,7 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const { act, arg, id } = b.dataset;
+    if (act !== 'speak') bump();
     if (act === 'guide') { push({ from: 'me', kind: 'text', text: G.byId(arg).title }); startGuide(arg); }
     else if (act === 'ok') stepOk();
     else if (act === 'fail') stepFail();
@@ -548,14 +645,16 @@
   });
 
   $('#sMic').addEventListener('click', () => {
-    dictBase = $('#sInput').value.trim();
+    if (!Dict.listening) dictBase = $('#sInput').value.trim();
     Dict.toggle();
   });
 
   $('#sLive').addEventListener('click', async e => {
     if (!e.target.closest('[data-live=cancel]')) return;
     const r = activeReq();
-    if (r && statusOf(r) === 'open') await Store.patch('requests', r.id, { status: 'cancelled', doneAt: now() });
+    if (!r || statusOf(r) !== 'open') return;
+    const res = await Store.claim('requests', r.id, x => statusOf(x) === 'open', { status: 'cancelled', doneAt: now() });
+    if (res === 'conflict') toast('תלמיד/ה כבר לקח/ה את הבקשה, והוא/היא יכתבו לכם כאן.');
   });
 
   $('#sScamBtn').addEventListener('click', openScam);
@@ -565,6 +664,7 @@
     const t = $('#scamText').value.trim();
     if (!t) { toast('הדביקו קודם את ההודעה'); return; }
     closeSheets();
+    bump();
     push({ from: 'me', kind: 'text', text: 'בדקו לי את ההודעה הזאת' });
     runScam(t);
   });
@@ -577,20 +677,21 @@
 
   $('#setName').addEventListener('change', e => {
     settings.name = e.target.value.trim().slice(0, 30) || 'רחל';
-    saveSettings(); applySettingsUI(); renderChat();
+    saveSettings('name'); applySettingsUI(); renderChat();
   });
   $('#setSize').addEventListener('click', e => {
     const b = e.target.closest('[data-size]');
     if (!b) return;
-    settings.size = b.dataset.size; saveSettings(); applySettingsUI();
+    settings.size = b.dataset.size; saveSettings('size'); applySettingsUI();
   });
   $('#setPhone').addEventListener('click', e => {
     const b = e.target.closest('[data-phone]');
     if (!b) return;
-    settings.phone = b.dataset.phone; saveSettings(); applySettingsUI();
+    settings.phone = b.dataset.phone; saveSettings('phone'); applySettingsUI();
   });
-  $('#setAuto').addEventListener('change', e => { settings.autoRead = e.target.checked; saveSettings(); });
+  $('#setAuto').addEventListener('change', e => { settings.autoRead = e.target.checked; saveSettings('autoRead'); });
   $('#setClear').addEventListener('click', () => {
+    bump();
     chat = []; flow = null; saveChat(); closeSheets();
     push({ from: 'bot', kind: 'home' });
   });
@@ -627,10 +728,10 @@
     const closed = reqs.filter(r => ['done', 'cancelled'].includes(statusOf(r))).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 8);
     $('#tabQueueN').textContent = open.length ? String(open.length) : '';
     const group = (title, list, emptyText) => `<div class="q-group"><h3>${title} (${list.length})</h3>${list.length ? list.map(reqItem).join('') : `<p class="q-empty">${emptyText}</p>`}</div>`;
-    $('#vQueue').innerHTML =
+    setHTML($('#vQueue'),
       group('ממתינות לתלמיד/ה', open, 'אין פניות שממתינות. אפשר לנסות מהמסך של הוותיק: "לדבר עם תלמיד/ה".') +
       group('בטיפול', taken, 'אף פנייה לא בטיפול כרגע.') +
-      (closed.length ? group('הסתיימו לאחרונה', closed, '') : '');
+      (closed.length ? group('הסתיימו לאחרונה', closed, '') : ''));
   }
 
   function renderDetail(fresh) {
@@ -641,24 +742,33 @@
     const st = statusOf(r);
     const mine = st === 'taken' && r.volunteer === settings.me;
     const resLabel = { yes: 'נפתר', partly: 'נפתר חלקית', no: 'לא נפתר' }[r.resolved] || '';
-    $('#vDHead').innerHTML = `
+    setHTML($('#vDHead'), `
       <div class="d-top"><h3>${esc(r.senior)}</h3><span class="pill ${st}">${STATUS_LABEL[st]}</span></div>
       <p class="d-topic">${esc(r.topic)}</p>
       <p class="hint">נפתחה ב-${clock(r.createdAt)}${st === 'open' ? ` · ממתין/ה ${waitText(r.createdAt)}` : ''}${r.takenAt ? ` · נלקחה ב-${clock(r.takenAt)}` : ''}</p>
-      ${st === 'open' ? `<div class="d-code"><button class="btn take" type="button" data-take="${esc(r.id)}">אני לוקח/ת את הפנייה</button><span class="hint">מילת הקוד תופיע אחרי שתיקחו את הפנייה.</span></div>` : ''}
-      ${mine ? `<div class="d-code"><span>מילת הקוד:</span><span class="code">${esc(r.code)}</span><span class="hint">אמרו אותה בתחילת השיחה, כדי שהוותיק יידע שזה באמת גשר.</span></div>` : ''}
+      ${st === 'open' ? `<div class="d-code"><button class="btn take" type="button" data-take="${esc(r.id)}">אני לוקח/ת את הפנייה</button><span class="hint">מילת הקוד והשיחה יופיעו רק למי שלוקח/ת את הפנייה.</span></div>` : ''}
+      ${mine ? `<div class="d-code"><span>מילת הקוד:</span><span class="code">${esc(r.code)}</span><span class="hint">אם מתקשרים לוותיק בטלפון, אומרים אותה בתחילת השיחה. לא כותבים אותה בצ'אט.</span></div>` : ''}
       ${st === 'taken' && !mine ? `<p class="d-code">בטיפול של ${esc(r.volunteer)}.</p>` : ''}
-      ${st === 'done' ? `<div class="d-sum">טופל על ידי ${esc(r.volunteer)} · ${fmtMin(r.minutes)} · ${resLabel}${r.note ? ` · הערה: ${esc(r.note)}` : ''}</div>` : ''}`;
+      ${st === 'done' ? `<div class="d-sum">טופל על ידי ${esc(r.volunteer)} · ${fmtMin(r.minutes)} · ${resLabel}${r.note ? ` · הערה: ${esc(r.note)}` : ''}</div>` : ''}`);
 
-    const tr = Array.isArray(r.transcript) ? r.transcript : [];
-    $('#vDCtx').innerHTML = (r.guideTitle ? `<div class="d-ctx"><b>איפה נתקע/ה:</b> ${esc(r.guideTitle)}, שלב ${Number(r.step) + 1}
+    // את השיחה עם העוזר ועם הוותיק רואה רק מי שלקח/ה את הפנייה (ואחר כך מי שטיפל/ה בה), לא כל מתנדב/ת.
+    const canSee = r.volunteer === settings.me && (st === 'taken' || st === 'done');
+    const tr = canSee && Array.isArray(r.transcript) ? r.transcript : [];
+    setHTML($('#vDCtx'), (r.guideTitle ? `<div class="d-ctx"><b>איפה נתקע/ה:</b> ${esc(r.guideTitle)}, שלב ${Number(r.step) + 1}
         <p>${esc(r.stepText)}</p><p class="hint">טלפון: ${esc(PHONE_LABEL[r.phone] || 'לא ידוע')}</p></div>` : '') +
-      (tr.length ? `<details class="tr"><summary>מה היה בשיחה עם העוזר (${tr.length})</summary><ol>${tr.map(x => `<li><span class="w">${esc(x.w)}:</span> ${esc(x.s)}</li>`).join('')}</ol></details>` : '');
+      (tr.length ? `<details class="tr"><summary>מה היה בשיחה עם העוזר (${tr.length})</summary><ol>${tr.map(x => `<li><span class="w">${esc(x.w)}:</span> ${esc(x.s)}</li>`).join('')}</ol></details>` : ''));
 
     const msgs = Store.state.messages.filter(m => m.reqId === r.id).sort((a, b) => a.t - b.t);
     const th = $('#vDMsgs');
-    th.innerHTML = msgs.map(m => `<div class="tmsg ${m.who === 'senior' ? '' : 'vol'}"><small>${esc(m.name)} · ${clock(m.t)}</small>${esc(m.text)}</div>`).join('');
-    th.scrollTop = th.scrollHeight;
+    const near = th.scrollHeight - th.scrollTop - th.clientHeight < 60;
+    const html = canSee
+      ? msgs.map(m => `<div class="tmsg ${m.who === 'senior' ? '' : 'vol'}"><small>${esc(m.name)} · ${clock(m.t)}</small>${esc(m.text)}</div>`).join('')
+      : msgs.length && st !== 'open' ? '<p class="hint">השיחה גלויה רק למתנדב/ת שלקח/ה את הפנייה.</p>' : '';
+    const grew = canSee && th._req === r.id && msgs.length > (th._count || 0);
+    if (setHTML(th, html) && (fresh || near || grew)) th.scrollTop = th.scrollHeight;
+    if (grew && msgs[msgs.length - 1].who === 'senior') announce('#vAnnounce', `${r.senior}: ${msgs[msgs.length - 1].text}`);
+    th._req = r.id;
+    th._count = canSee ? msgs.length : 0;
 
     $('#vReply').hidden = !mine;
     $('#vFinish').hidden = !mine;
@@ -669,14 +779,20 @@
     if (fresh) { $('#vNote').value = ''; $('#vReplyInput').value = ''; }
   }
 
+  const busy = new Set();
   async function take(id) {
-    const r = Store.state.requests.find(x => x.id === id);
-    if (!r || statusOf(r) !== 'open') { toast('מישהו כבר לקח את הפנייה הזאת.'); return; }
-    const ok = await Store.patch('requests', id, { status: 'taken', volunteer: settings.me, takenAt: now() });
-    if (!ok) return;
-    await Store.put('messages', { id: Store.uid(), reqId: id, who: 'volunteer', name: settings.me,
-      text: `שלום ${r.senior}, אני ${settings.me} מצוות גשר. מילת הקוד שלנו: ${r.code}. איך אפשר לעזור?`, t: now() });
-    renderDetail(true);
+    if (busy.has(id)) return;
+    busy.add(id);
+    try {
+      const me = settings.me;
+      const res = await Store.claim('requests', id, x => statusOf(x) === 'open', { status: 'taken', volunteer: me, takenAt: now() });
+      if (res === 'conflict') { toast('מישהו כבר לקח את הפנייה הזאת.'); return; }
+      if (res !== 'ok') return;
+      const r = Store.state.requests.find(x => x.id === id) || {};
+      await Store.put('messages', { id: Store.uid(), reqId: id, who: 'volunteer', name: me,
+        text: `שלום ${r.senior || ''}, אני ${me} מצוות גשר. איך אפשר לעזור?`, t: now() });
+      renderDetail(true);
+    } finally { busy.delete(id); }
   }
 
   /* ---------- שעות ---------- */
@@ -690,20 +806,17 @@
     for (const h of rows) by[h.volunteer] = (by[h.volunteer] || 0) + (Number(h.minutes) || 0);
     const tot = Object.entries(by).sort((a, b) => b[1] - a[1]);
     const max = tot.length ? tot[0][1] : 1;
-    $('#vTotals').innerHTML = tot.length
+    setHTML($('#vTotals'), tot.length
       ? tot.map(([n, m]) => `<div class="bar"><span>${esc(n)}</span><span class="t"><i style="width:${Math.max(3, m / max * 100)}%"></i></span><span class="v">${fmtMin(m)}</span></div>`).join('')
-      : '<p class="q-empty">עוד אין שעות. הן נרשמות כשמסיימים פנייה, או כשמוסיפים משמרת בתחנה.</p>';
-    $('#vHoursTable').innerHTML = `<thead><tr><th>תאריך</th><th>מתנדב/ת</th><th>סוג</th><th>משך</th><th>פירוט</th><th><span class="sr">מחיקה</span></th></tr></thead><tbody>` +
+      : '<p class="q-empty">עוד אין שעות. הן נרשמות כשמסיימים פנייה, או כשמוסיפים משמרת בתחנה.</p>');
+    setHTML($('#vHoursTable'), `<thead><tr><th>תאריך</th><th>מתנדב/ת</th><th>סוג</th><th>משך</th><th>פירוט</th><th><span class="sr">מחיקה</span></th></tr></thead><tbody>` +
       (rows.length ? rows.map(h => `<tr><td class="num" data-l="תאריך">${esc(fmtDate(h.date))}</td><td data-l="מתנדב/ת">${esc(h.volunteer)}</td><td data-l="סוג">${h.kind === 'station' ? 'משמרת בתחנה' : 'פנייה מהאפליקציה'}</td>
         <td class="num" data-l="משך">${fmtMin(h.minutes)}</td><td data-l="פירוט">${esc(h.note)}</td><td data-l=""><button class="x" type="button" data-del="${esc(h.id)}" aria-label="מחיקת השורה">${icon('i-x')}</button></td></tr>`).join('')
-        : '<tr><td colspan="6" class="q-empty">היומן ריק.</td></tr>') + '</tbody>';
+        : '<tr><td colspan="6" class="q-empty">היומן ריק.</td></tr>') + '</tbody>');
   }
 
   function hoursTable(sep) {
-    const cell = v => {
-      const s = String(v == null ? '' : v);
-      return sep === ',' && /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s.replace(/[\t\n]/g, ' ');
-    };
+    const cell = v => U.csvCell(v, sep);
     const head = ['תאריך', 'מתנדב/ת', 'סוג', 'דקות', 'שעות', 'פירוט'];
     const lines = hoursRows().map(h => [fmtDate(h.date), h.volunteer, h.kind === 'station' ? 'משמרת בתחנה' : 'פנייה מהאפליקציה',
       Math.round(h.minutes), (h.minutes / 60).toFixed(2), h.note].map(cell).join(sep));
@@ -713,7 +826,7 @@
   /* ---------- מדריכים ---------- */
   function renderGuides() {
     const ev = Store.state.events;
-    $('#vGuides').innerHTML = G.GUIDES.map(g => {
+    setHTML($('#vGuides'), G.GUIDES.map(g => {
       const checked = Store.state.checks[g.id] || g.checked;
       const days = daysSince(checked);
       const fresh = days <= 30;
@@ -730,7 +843,7 @@
         ${notes.map(r => `<p class="hint">הערת מתנדב/ת: ${esc(r.note)}</p>`).join('')}
         <button class="btn" type="button" data-check="${g.id}">סימון: נבדק היום</button>
       </article>`;
-    }).join('');
+    }).join(''));
   }
 
   /* ---------- מדדים ---------- */
@@ -749,16 +862,16 @@
     const solved = reqs.filter(r => r.resolved === 'yes').length;
 
     $('#goalN').textContent = String(Math.min(seniors, 30));
-    $('#goalDots').innerHTML = Array.from({ length: 30 }, (_, i) =>
-      `<span class="dot ${i < seniors ? 'on' : ''} ${i === 20 ? 'target' : ''}">${PERSON}</span>`).join('');
+    setHTML($('#goalDots'), Array.from({ length: 30 }, (_, i) =>
+      `<span class="dot ${i < seniors ? 'on' : ''} ${i === 20 ? 'target' : ''}">${PERSON}</span>`).join(''));
     const k = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-    $('#vKpis').innerHTML =
+    setHTML($('#vKpis'),
       k(aloneEv.length, 'הדרכות שהושלמו לבד') +
       k(starts ? Math.round(aloneEv.length / starts * 100) + '%' : '–', 'מההדרכות שהתחילו הסתיימו בלי עזרה') +
       k(reqs.length, `פניות לתלמידים · ${solved} נפתרו`) +
       k(avgWait == null ? '–' : `${avgWait} דק׳`, 'זמן המתנה ממוצע עד שתלמיד/ה עונה') +
       k(scams.length, `הודעות שנבדקו · ${flagged} חשודות או הונאה`) +
-      k((minutes / 60).toFixed(1), 'שעות התנדבות');
+      k((minutes / 60).toFixed(1), 'שעות התנדבות'));
   }
 
   function renderVolunteer() {
@@ -770,14 +883,14 @@
   }
 
   /* ---------- אירועים: מסך המתנדב ---------- */
-  $('#vWho').addEventListener('change', e => { settings.me = e.target.value; saveSettings(); renderDetail(true); });
+  $('#vWho').addEventListener('change', e => { settings.me = e.target.value; saveSettings('me'); renderDetail(true); });
   $('#vAddWho').addEventListener('submit', e => {
     e.preventDefault();
     const n = $('#vNewWho').value.trim().slice(0, 24);
     if (!n) return;
     if (!settings.team.includes(n)) settings.team.push(n);
     settings.me = n;
-    saveSettings();
+    saveSettings('team', 'me');
     $('#vNewWho').value = '';
     e.target.closest('details').open = false;
     renderWho();
@@ -803,21 +916,30 @@
   $('#vReply').addEventListener('submit', e => {
     e.preventDefault();
     const t = $('#vReplyInput').value.trim();
-    if (!t || !vSel) return;
+    const r = Store.state.requests.find(x => x.id === vSel);
+    if (!t || !r || statusOf(r) !== 'taken' || r.volunteer !== settings.me) return;
     $('#vReplyInput').value = '';
     Store.put('messages', { id: Store.uid(), reqId: vSel, who: 'volunteer', name: settings.me, text: t.slice(0, 1000), t: now() });
   });
   $('#vFinish').addEventListener('submit', async e => {
     e.preventDefault();
     const r = Store.state.requests.find(x => x.id === vSel);
-    if (!r) return;
-    const minutes = Math.min(600, Math.max(1, Math.round(Number($('#vMinutes').value) || 5)));
-    const resolved = (new FormData(e.target)).get('res') || 'yes';
-    const note = $('#vNote').value.trim().slice(0, 200);
-    const ok = await Store.patch('requests', r.id, { status: 'done', doneAt: now(), resolved, minutes, note });
-    if (!ok) return;
-    await Store.put('hours', { id: Store.uid(), volunteer: settings.me, minutes, kind: 'request', reqId: r.id, date: today(), note: `${r.senior}: ${r.topic}`.slice(0, 80), t: now() });
-    toast(`נשמר. ${fmtMin(minutes)} נוספו ליומן של ${settings.me}. תודה!`);
+    if (!r || busy.has('finish')) return;
+    busy.add('finish');
+    const btn = e.target.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      const me = settings.me;
+      const minutes = Math.min(600, Math.max(1, Math.round(Number($('#vMinutes').value) || 5)));
+      const resolved = (new FormData(e.target)).get('res') || 'yes';
+      const note = $('#vNote').value.trim().slice(0, 200);
+      const res = await Store.claim('requests', r.id, x => statusOf(x) === 'taken' && x.volunteer === me,
+        { status: 'done', doneAt: now(), resolved, minutes, note });
+      if (res === 'conflict') { toast('הפנייה כבר נסגרה.'); return; }
+      if (res !== 'ok') return;
+      await Store.put('hours', { id: Store.uid(), volunteer: me, minutes, kind: 'request', reqId: r.id, date: today(), note: `${r.senior}: ${r.topic}`.slice(0, 80), t: now() });
+      toast(`נשמר. ${fmtMin(minutes)} נוספו ליומן של ${me}. תודה!`);
+    } finally { busy.delete('finish'); btn.disabled = false; }
   });
 
   $('#shDate').value = today();
@@ -851,6 +973,7 @@
   $('#vReset').addEventListener('click', async () => {
     if (!await confirmBox('למחוק את כל הפניות, ההודעות, השעות והמדדים, ולהתחיל את ההדגמה מחדש?')) return;
     await Store.reset();
+    bump();
     chat = []; flow = null; vSel = null; saveChat();
     push({ from: 'bot', kind: 'home' });
     toast('הנתונים אופסו.');
@@ -884,6 +1007,20 @@
   }
   Store.sub(renderAll);
 
+  window.addEventListener('storage', e => {
+    if (e.key === SKEY) {
+      const fresh = LS.get(SKEY, {});
+      for (const k of SHARED_KEYS) if (k in fresh) settings[k] = fresh[k];
+      applySettingsUI();
+      renderAll();
+    } else if (e.key === CKEY || e.key === FKEY) {
+      chat = sanitizeChat(LS.get(CKEY, []));
+      flow = sanitizeFlow(LS.get(FKEY, null), chat);
+      renderChat(true);
+      renderLive();
+    }
+  });
+
   let capsTried = false;
   async function initCaps() {
     if (capsTried || !SV.inClaude()) return;
@@ -903,6 +1040,7 @@
   if (!chat.length) chat.push({ id: Store.uid(), t: now(), from: 'bot', kind: 'home' });
   saveChat();
   renderAll();
+  if (flow && reshow) showStep(false);
   setInterval(() => { renderQueue(); renderDetail(false); }, 30000);
   initCaps();
   window.addEventListener('load', initCaps);
